@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Assistive Wearable - Caregiver Dashboard</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            border-radius: 24px;
+            padding: 24px 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #1a1a2e;
+            font-size: 28px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Device Status Card */
+        .device-status {
+            background: linear-gradient(135deg, #1e1e2f 0%, #2d2d44 100%);
+            color: white;
+            padding: 20px 28px;
+            border-radius: 20px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .device-info {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .device-info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .device-info-label {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-bottom: 4px;
+        }
+
+        .device-info-value {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .status-online {
+            background: #10b981;
+            color: white;
+        }
+
+        .status-offline {
+            background: #ef4444;
+            color: white;
+        }
+
+        .status-unknown {
+            background: #6b7280;
+            color: white;
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .card h2 {
+            color: #1a1a2e;
+            font-size: 20px;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #374151;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        select[multiple] {
+            min-height: 100px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .delete-btn {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            width: auto;
+            padding: 6px 16px;
+            font-size: 12px;
+        }
+
+        .delete-btn:hover {
+            box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        /* Schedule List */
+        .schedule-list, .alert-history {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .schedule-item {
+            background: #f9fafb;
+            padding: 14px;
+            margin-bottom: 12px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            transition: background 0.2s;
+        }
+
+        .schedule-item:hover {
+            background: #f3f4f6;
+        }
+
+        .schedule-time {
+            font-weight: 700;
+            color: #667eea;
+            font-size: 16px;
+            min-width: 70px;
+        }
+
+        .schedule-message {
+            flex: 1;
+            color: #1f2937;
+            font-size: 14px;
+        }
+
+        .alert-item {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 12px 15px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+        }
+
+        .alert-item strong {
+            color: #92400e;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .alert-item small {
+            color: #b45309;
+            font-size: 11px;
+        }
+
+        /* Map Container */
+        #map {
+            height: 300px;
+            border-radius: 16px;
+            margin-top: 15px;
+            background: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #9ca3af;
+        }
+
+        .location-info {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #6b7280;
+            text-align: center;
+            padding: 8px;
+            background: #f9fafb;
+            border-radius: 10px;
+        }
+
+        /* Empty States */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #9ca3af;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #1f2937;
+            color: white;
+            padding: 14px 24px;
+            border-radius: 16px;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            font-size: 14px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+            
+            .header {
+                padding: 18px 20px;
+            }
+            
+            .header h1 {
+                font-size: 22px;
+            }
+            
+            .device-status {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .device-info {
+                justify-content: center;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .schedule-item {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .delete-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                🤝 Assistive Wearable Dashboard
+            </h1>
+            <p>Real-time monitoring and scheduling for your loved one | Access from anywhere in the world</p>
+        </div>
+        
+        <!-- Device Status -->
+        <div class="device-status" id="deviceStatus">
+            <div class="device-info">
+                <div class="device-info-item">
+                    <span class="device-info-label">Device ID</span>
+                    <span class="device-info-value" id="deviceId">esp32_wearable_001</span>
+                </div>
+                <div class="device-info-item">
+                    <span class="device-info-label">Status</span>
+                    <span class="device-info-value">
+                        <span id="status" class="status-badge status-unknown">Connecting...</span>
+                    </span>
+                </div>
+                <div class="device-info-item">
+                    <span class="device-info-label">Battery</span>
+                    <span class="device-info-value" id="battery">--</span>
+                </div>
+                <div class="device-info-item">
+                    <span class="device-info-label">Last Seen</span>
+                    <span class="device-info-value" id="lastSeen">--</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Grid -->
+        <div class="grid">
+            <!-- Add Schedule Card -->
+            <div class="card">
+                <h2>📅 Add New Schedule</h2>
+                <div class="form-group">
+                    <label>⏰ Time (24-hour format)</label>
+                    <input type="time" id="scheduleTime" step="60">
+                </div>
+                <div class="form-group">
+                    <label>📆 Days of Week</label>
+                    <select id="scheduleDays" multiple>
+                        <option value="Monday">Monday</option>
+                        <option value="Tuesday">Tuesday</option>
+                        <option value="Wednesday">Wednesday</option>
+                        <option value="Thursday">Thursday</option>
+                        <option value="Friday">Friday</option>
+                        <option value="Saturday">Saturday</option>
+                        <option value="Sunday">Sunday</option>
+                    </select>
+                    <small style="color: #6b7280; font-size: 11px;">Hold Ctrl/Cmd to select multiple days</small>
+                </div>
+                <div class="form-group">
+                    <label>💬 Message</label>
+                    <textarea id="scheduleMessage" rows="3" placeholder="Enter reminder message... (e.g., 'Time to study! 📚')"></textarea>
+                </div>
+                <button onclick="addSchedule()">➕ Add Schedule</button>
+            </div>
+            
+            <!-- Active Schedules Card -->
+            <div class="card">
+                <h2>📋 Active Schedules</h2>
+                <div id="scheduleList" class="schedule-list">
+                    <div class="empty-state">Loading schedules...</div>
+                </div>
+            </div>
+            
+            <!-- Location Card -->
+            <div class="card">
+                <h2>📍 Live Location Tracking</h2>
+                <button onclick="requestLocation()">📍 Request Current Location</button>
+                <div id="map">
+                    <div style="text-align: center; padding: 40px;">
+                        🗺️ Map will show location when available
+                    </div>
+                </div>
+                <div class="location-info" id="locationInfo">
+                    Last location: Waiting for GPS fix...
+                </div>
+            </div>
+            
+            <!-- Instant Message Card -->
+            <div class="card">
+                <h2>💬 Send Instant Message</h2>
+                <div class="form-group">
+                    <label>Message to Display on Device</label>
+                    <textarea id="instantMessage" rows="3" placeholder="Enter a motivational message or reminder..."></textarea>
+                </div>
+                <button onclick="sendInstantMessage()">📨 Send to Device Now</button>
+                <div style="margin-top: 15px; padding: 12px; background: #fef3c7; border-radius: 12px; font-size: 13px;">
+                    💡 <strong>Tip:</strong> This will immediately show on the wearable device and trigger an alert.
+                </div>
+            </div>
+        </div>
+        
+        <!-- Alert History Card -->
+        <div class="card">
+            <h2>📜 Alert & Event History</h2>
+            <div id="alertHistory" class="alert-history">
+                <div class="empty-state">No events yet...</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // ============================================================
+        // FIREBASE CONFIGURATION - REPLACE WITH YOUR ACTUAL CONFIG
+        // ============================================================
+        // GO TO: Firebase Console → Project Settings → Your Web App
+        // COPY the config object and REPLACE the values below
+        // ============================================================
+        
+            const firebaseConfig = {
+            apiKey: "AIzaSyDu0omaLuQrGPP4bK6hKJ_kwNnReAicECE",
+            authDomain: "assistive-wearable.firebaseapp.com",
+            projectId: "assistive-wearable",
+            storageBucket: "assistive-wearable.firebasestorage.app",
+            messagingSenderId: "272665781889",
+            appId: "1:272665781889:web:fad7c4de6b7bcd05960f80",
+            databaseURL: "https://assistive-wearable-default-rtdb.firebaseio.com"
+        };
+
+        
+        // ============================================================
+        // END OF FIREBASE CONFIGURATION
+        // ============================================================
+        
+        // Device ID - match this with your ESP32 device
+        const DEVICE_ID = "esp32_wearable_001";
+        
+        // Initialize Firebase
+        let db, rtdb, auth;
+        
+        // Show toast notification
+        function showToast(message, duration = 3000) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, duration);
+        }
+        
+        // Update device status display
+        function updateDeviceStatusDisplay(data) {
+            const statusEl = document.getElementById('status');
+            const batteryEl = document.getElementById('battery');
+            const lastSeenEl = document.getElementById('lastSeen');
+            
+            if (data) {
+                if (statusEl) {
+                    const status = data.status || 'unknown';
+                    statusEl.textContent = status === 'online' ? '● Online' : status === 'offline' ? '○ Offline' : '? Unknown';
+                    statusEl.className = `status-badge status-${status}`;
+                }
+                if (batteryEl) batteryEl.textContent = data.battery ? `${data.battery}%` : '--';
+                if (lastSeenEl && data.lastSeen) {
+                    const date = new Date(data.lastSeen);
+                    lastSeenEl.textContent = date.toLocaleString();
+                }
+                
+                // Update location if available
+                if (data.currentLocation && data.currentLocation.lat && data.currentLocation.lng) {
+                    const lat = data.currentLocation.lat;
+                    const lng = data.currentLocation.lng;
+                    document.getElementById('locationInfo').innerHTML = `
+                        📍 Last location: ${lat.toFixed(6)}, ${lng.toFixed(6)}<br>
+                        🕐 Updated: ${data.currentLocation.timestamp ? new Date(data.currentLocation.timestamp).toLocaleString() : 'Just now'}
+                    `;
+                }
+            }
+        }
+        
+        // Listen to device status in real-time
+        function listenToDeviceStatus() {
+            if (!rtdb) return;
+            const statusRef = rtdb.ref(`/devices/${DEVICE_ID}`);
+            statusRef.on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    updateDeviceStatusDisplay(data);
+                } else {
+                    // Device not registered yet - show waiting state
+                    const statusEl = document.getElementById('status');
+                    if (statusEl) {
+                        statusEl.textContent = '⏳ Waiting for device';
+                        statusEl.className = 'status-badge status-unknown';
+                    }
+                }
+            });
+        }
+        
+        // Load schedules from Firestore
+        async function loadSchedules() {
+            const scheduleList = document.getElementById('scheduleList');
+            if (!scheduleList || !db) return;
+            
+            try {
+                const schedulesRef = db.collection('schedules').doc(DEVICE_ID);
+                const doc = await schedulesRef.get();
+                
+                if (doc.exists) {
+                    const schedules = doc.data();
+                    if (!schedules || Object.keys(schedules).length === 0) {
+                        scheduleList.innerHTML = '<div class="empty-state">📭 No active schedules. Add one above!</div>';
+                        return;
+                    }
+                    
+                    let html = '';
+                    for (const [id, schedule] of Object.entries(schedules)) {
+                        const daysDisplay = schedule.days ? schedule.days.join(', ') : 'Every day';
+                        html += `
+                            <div class="schedule-item">
+                                <div class="schedule-time">⏰ ${schedule.time}</div>
+                                <div class="schedule-message">💬 ${schedule.message}</div>
+                                <button class="delete-btn" onclick="deleteSchedule('${id}')">🗑️ Delete</button>
+                            </div>
+                        `;
+                    }
+                    scheduleList.innerHTML = html;
+                } else {
+                    scheduleList.innerHTML = '<div class="empty-state">📭 No active schedules. Add one above!</div>';
+                }
+            } catch (error) {
+                console.error('Error loading schedules:', error);
+                scheduleList.innerHTML = '<div class="empty-state">⚠️ Error loading schedules</div>';
+            }
+        }
+        
+        // Add schedule
+        window.addSchedule = async function() {
+            const time = document.getElementById('scheduleTime').value;
+            const daysSelect = document.getElementById('scheduleDays');
+            const days = Array.from(daysSelect.selectedOptions).map(opt => opt.value);
+            const message = document.getElementById('scheduleMessage').value;
+            
+            if (!time) {
+                showToast('Please select a time', 2000);
+                return;
+            }
+            if (!message.trim()) {
+                showToast('Please enter a message', 2000);
+                return;
+            }
+            
+            const scheduleId = Date.now().toString();
+            const scheduleData = {
+                time: time,
+                days: days.length > 0 ? days : ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+                message: message,
+                isActive: true,
+                createdAt: new Date().toISOString()
+            };
+            
+            try {
+                await db.collection('schedules').doc(DEVICE_ID).set({
+                    [scheduleId]: scheduleData
+                }, { merge: true });
+                
+                // Also send to Realtime Database for immediate effect
+                if (rtdb) {
+                    await rtdb.ref(`/commands/${DEVICE_ID}/newSchedule`).set(JSON.stringify(scheduleData));
+                }
+                
+                showToast('✅ Schedule added successfully!');
+                loadSchedules();
+                
+                // Clear form
+                document.getElementById('scheduleTime').value = '';
+                document.getElementById('scheduleMessage').value = '';
+                document.getElementById('scheduleDays').selectedIndex = -1;
+            } catch (error) {
+                console.error('Error adding schedule:', error);
+                showToast('❌ Error adding schedule: ' + error.message);
+            }
+        };
+        
+        // Delete schedule
+        window.deleteSchedule = async function(scheduleId) {
+            try {
+                const scheduleRef = db.collection('schedules').doc(DEVICE_ID);
+                const doc = await scheduleRef.get();
+                if (doc.exists) {
+                    const data = doc.data();
+                    delete data[scheduleId];
+                    await scheduleRef.set(data);
+                    showToast('🗑️ Schedule deleted');
+                    loadSchedules();
+                }
+            } catch (error) {
+                console.error('Error deleting schedule:', error);
+                showToast('❌ Error deleting schedule');
+            }
+        };
+        
+        // Request live location
+        window.requestLocation = async function() {
+            try {
+                if (!rtdb) {
+                    showToast('Firebase not connected yet');
+                    return;
+                }
+                await rtdb.ref(`/commands/${DEVICE_ID}/requestLocation`).set(true);
+                showToast('📍 Location request sent to device');
+                
+                // Listen for response
+                setTimeout(() => {
+                    const locationRef = rtdb.ref(`/devices/${DEVICE_ID}/currentLocation`);
+                    locationRef.once('value', (snapshot) => {
+                        const location = snapshot.val();
+                        if (location && location.lat) {
+                            showToast(`📍 Location received: ${location.lat.toFixed(6)}, ${location.lng.toFixed(6)}`);
+                            document.getElementById('locationInfo').innerHTML = `
+                                📍 Current location: ${location.lat.toFixed(6)}, ${location.lng.toFixed(6)}<br>
+                                🕐 Updated just now
+                            `;
+                        } else {
+                            showToast('⚠️ Waiting for GPS signal...');
+                        }
+                    });
+                }, 2000);
+            } catch (error) {
+                console.error('Error requesting location:', error);
+                showToast('❌ Error requesting location');
+            }
+        };
+        
+        // Send instant message
+        window.sendInstantMessage = async function() {
+            const message = document.getElementById('instantMessage').value;
+            if (!message.trim()) {
+                showToast('Please enter a message');
+                return;
+            }
+            
+            try {
+                if (!rtdb) {
+                    showToast('Firebase not connected yet');
+                    return;
+                }
+                await rtdb.ref(`/commands/${DEVICE_ID}/displayMessage`).set(message);
+                await rtdb.ref(`/activeAlert/${DEVICE_ID}`).set({
+                    message: message,
+                    timestamp: Date.now(),
+                    source: 'web_dashboard'
+                });
+                showToast('📨 Message sent to device!');
+                document.getElementById('instantMessage').value = '';
+                loadAlertHistory(); // Refresh history
+            } catch (error) {
+                console.error('Error sending message:', error);
+                showToast('❌ Error sending message: ' + error.message);
+            }
+        };
+        
+        // Load alert history
+        async function loadAlertHistory() {
+            const alertHistory = document.getElementById('alertHistory');
+            if (!alertHistory || !rtdb) return;
+            
+            try {
+                const eventsRef = rtdb.ref(`/events/${DEVICE_ID}`);
+                eventsRef.limitToLast(20).on('value', (snapshot) => {
+                    const events = snapshot.val();
+                    
+                    if (!events || Object.keys(events).length === 0) {
+                        alertHistory.innerHTML = '<div class="empty-state">📭 No events yet. Send a message or wait for alerts!</div>';
+                        return;
+                    }
+                    
+                    let html = '';
+                    const eventsArray = Object.entries(events).reverse();
+                    for (const [key, event] of eventsArray) {
+                        const date = event.timestamp ? new Date(event.timestamp).toLocaleString() : 'Just now';
+                        const eventType = event.type || 'alert';
+                        const icon = eventType === 'button_press' ? '🔘' : '🔔';
+                        html += `
+                            <div class="alert-item">
+                                <strong>${icon} ${eventType === 'button_press' ? 'Button Pressed' : 'Alert Triggered'}</strong>
+                                ${event.message ? `<div style="margin-top: 5px;">${event.message}</div>` : ''}
+                                <small>${date}</small>
+                            </div>
+                        `;
+                    }
+                    alertHistory.innerHTML = html;
+                });
+            } catch (error) {
+                console.error('Error loading alerts:', error);
+            }
+        }
+        
+        // Initialize Firebase and start app
+        function initFirebase() {
+            try {
+                // Check if config is set
+                if (firebaseConfig.apiKey === "YOUR_API_KEY") {
+                    console.warn('⚠️ Firebase configuration not set! Please replace with your actual Firebase config.');
+                    document.getElementById('status').textContent = '⚠️ Configure Firebase';
+                    document.getElementById('status').className = 'status-badge status-unknown';
+                    return false;
+                }
+                
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+                rtdb = firebase.database();
+                auth = firebase.auth();
+                
+                return true;
+            } catch (error) {
+                console.error('Firebase initialization error:', error);
+                return false;
+            }
+        }
+        
+        // Login and start dashboard
+        function startDashboard() {
+            if (!auth) return;
+            
+            auth.signInAnonymously()
+                .then(() => {
+                    console.log('✅ Connected to Firebase');
+                    showToast('Connected to Firebase successfully');
+                    
+                    // Start listeners
+                    listenToDeviceStatus();
+                    loadSchedules();
+                    loadAlertHistory();
+                })
+                .catch(error => {
+                    console.error('Authentication error:', error);
+                    showToast('⚠️ Firebase connection error. Check your configuration.');
+                    document.getElementById('status').textContent = '⚠️ Connection Error';
+                    document.getElementById('status').className = 'status-badge status-unknown';
+                });
+        }
+        
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const success = initFirebase();
+            if (success) {
+                startDashboard();
+            } else {
+                document.getElementById('scheduleList').innerHTML = '<div class="empty-state">⚠️ Please configure Firebase in the code (replace YOUR_API_KEY, etc.)</div>';
+                document.getElementById('status').textContent = '⚠️ Configure Firebase';
+            }
+        });
+    </script>
+</body>
+</html>
